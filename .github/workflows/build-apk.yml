@@ -12,15 +12,16 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
+      # 1. دریافت سورس پروژه
       - name: Checkout
         uses: actions/checkout@v5
 
+      # 2. نصب ابزارهای موردنیاز لینوکس
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             git zip unzip curl \
-            openjdk-17-jdk \
             python3-pip python3-venv \
             build-essential \
             autoconf automake libtool \
@@ -28,42 +29,78 @@ jobs:
             libncurses-dev libffi-dev \
             libssl-dev cmake
 
+      # 3. نصب و فعال‌سازی Java 17
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 4. بررسی نسخه Java
+      - name: Check Java
+        run: |
+          java -version
+          echo "JAVA_HOME=$JAVA_HOME" >> $GITHUB_ENV
+
+      # 5. نصب Buildozer و ابزارهای پایتون
       - name: Install Python tools
         run: |
           python3 -m pip install --upgrade pip setuptools wheel
           pip install buildozer cython==0.29.36
 
-      - name: Set Java
-        run: |
-          echo "JAVA_HOME=$JAVA_HOME" >> $GITHUB_ENV
-
-      - name: Install Android SDK packages
+      # 6. نصب Android Command Line Tools
+      - name: Install Android command line tools
         run: |
           SDK="$HOME/.buildozer/android/platform/android-sdk"
+
           mkdir -p "$SDK/cmdline-tools"
-          curl -L https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
           mkdir -p /tmp/android-tools
+
+          curl -L \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+            -o /tmp/cmdline-tools.zip
+
           unzip -q /tmp/cmdline-tools.zip -d /tmp/android-tools
+
           mkdir -p "$SDK/cmdline-tools/latest"
-          cp -r /tmp/android-tools/cmdline-tools/. "$SDK/cmdline-tools/latest/"
+
+          cp -r /tmp/android-tools/cmdline-tools/. \
+            "$SDK/cmdline-tools/latest/"
+
           echo "ANDROID_HOME=$SDK" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$SDK" >> $GITHUB_ENV
+
           echo "$SDK/cmdline-tools/latest/bin" >> $GITHUB_PATH
           echo "$SDK/platform-tools" >> $GITHUB_PATH
 
-      - name: Accept licenses and install SDK
+      # 7. نصب ابزارهای Android SDK
+      - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager \
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses || true
+
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            --sdk_root="$SDK" \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "ndk;28.1.13356709"
 
+      # 8. بررسی نصب ابزار AIDL
+      - name: Check Android tools
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+
+          ls "$SDK/build-tools/35.0.0/"
+          ls "$SDK/build-tools/35.0.0/aidl"
+
+      # 9. ساخت APK
       - name: Build APK
         run: |
           buildozer android debug
 
+      # 10. دریافت فایل APK
       - name: Upload APK
         uses: actions/upload-artifact@v5
         with:
