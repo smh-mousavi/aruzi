@@ -12,11 +12,9 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      # 1. دریافت سورس پروژه
       - name: Checkout
         uses: actions/checkout@v5
 
-      # 2. نصب ابزارهای موردنیاز لینوکس
       - name: Install system dependencies
         run: |
           sudo apt-get update
@@ -29,26 +27,21 @@ jobs:
             libncurses-dev libffi-dev \
             libssl-dev cmake
 
-      # 3. نصب و فعال‌سازی Java 17
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 4. بررسی نسخه Java
       - name: Check Java
         run: |
           java -version
-          echo "JAVA_HOME=$JAVA_HOME" >> $GITHUB_ENV
 
-      # 5. نصب Buildozer و ابزارهای پایتون
       - name: Install Python tools
         run: |
           python3 -m pip install --upgrade pip setuptools wheel
           pip install buildozer cython==0.29.36
 
-      # 6. نصب Android Command Line Tools
       - name: Install Android command line tools
         run: |
           SDK="$HOME/.buildozer/android/platform/android-sdk"
@@ -56,7 +49,7 @@ jobs:
           mkdir -p "$SDK/cmdline-tools"
           mkdir -p /tmp/android-tools
 
-          curl -L \
+          curl -fL \
             https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
             -o /tmp/cmdline-tools.zip
 
@@ -73,34 +66,23 @@ jobs:
           echo "$SDK/cmdline-tools/latest/bin" >> $GITHUB_PATH
           echo "$SDK/platform-tools" >> $GITHUB_PATH
 
-      # 7. نصب ابزارهای Android SDK
       - name: Install Android SDK packages
         run: |
           SDK="$HOME/.buildozer/android/platform/android-sdk"
 
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses || true
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            --sdk_root="$SDK" --licenses || true
 
           "$SDK/cmdline-tools/latest/bin/sdkmanager" \
             --sdk_root="$SDK" \
             "platform-tools" \
             "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "ndk;28.1.13356709"
+            "build-tools;35.0.0"
 
-      # 8. بررسی نصب ابزار AIDL
-      - name: Check Android tools
-        run: |
-          SDK="$HOME/.buildozer/android/platform/android-sdk"
-
-          ls "$SDK/build-tools/35.0.0/"
-          ls "$SDK/build-tools/35.0.0/aidl"
-
-      # 9. ساخت APK
       - name: Build APK
         run: |
           buildozer android debug
 
-      # 10. دریافت فایل APK
       - name: Upload APK
         uses: actions/upload-artifact@v5
         with:
