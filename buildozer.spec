@@ -12,7 +12,7 @@ fullscreen = 0
 # The app fetches random couplets and their metre metadata from Ganjoor.
 android.permissions = INTERNET
 android.api = 35
-android.minapi = 23
+android.minapi = 24
 android.ndk = 28c
 android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
