@@ -34,8 +34,7 @@ jobs:
           java-version: '17'
 
       - name: Check Java
-        run: |
-          java -version
+        run: java -version
 
       - name: Install Python tools
         run: |
@@ -60,24 +59,37 @@ jobs:
           cp -r /tmp/android-tools/cmdline-tools/. \
             "$SDK/cmdline-tools/latest/"
 
+          # Compatibility with older Buildozer
+          mkdir -p "$SDK/tools/bin"
+          ln -sf \
+            "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK/tools/bin/sdkmanager"
+
           echo "ANDROID_HOME=$SDK" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$SDK" >> $GITHUB_ENV
 
           echo "$SDK/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$SDK/tools/bin" >> $GITHUB_PATH
           echo "$SDK/platform-tools" >> $GITHUB_PATH
 
       - name: Install Android SDK packages
         run: |
           SDK="$HOME/.buildozer/android/platform/android-sdk"
 
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+          yes | "$SDK/tools/bin/sdkmanager" \
             --sdk_root="$SDK" --licenses || true
 
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+          "$SDK/tools/bin/sdkmanager" \
             --sdk_root="$SDK" \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
+
+      - name: Verify SDK manager
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          test -x "$SDK/tools/bin/sdkmanager"
+          "$SDK/tools/bin/sdkmanager" --version
 
       - name: Build APK
         run: |
